@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My Finance Dashboard</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap">
+<style>
+:root{
+  --bg:#eef1f5;--panel:#fff;--ink:#17202b;--mute:#677384;--line:#dbe0e7;--soft:#f3f5f8;--accent:#1b3a6b;--accent-ink:#fff;--bad:#c0392b;
+  --inv:#139a78;--trn:#2f6fdb;--liv:#d98a0b;--bill:#7a55d1;--oth:#8a94a3;
+  --a-fd:#2f6fdb;--a-rd:#7a55d1;--a-mf:#139a78;--a-stock:#d98a0b;--a-savings:#d6477a;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#12171d;--panel:#1b222b;--ink:#e8edf3;--mute:#92a0b0;--line:#2b3440;--soft:#222b35;--accent:#8fb3ff;--accent-ink:#0f1620;--bad:#ff7b6b;
+  --inv:#3cc9a3;--trn:#6ea0ff;--liv:#f2b440;--bill:#a98bff;--oth:#9ba6b4;
+  --a-fd:#6ea0ff;--a-rd:#a98bff;--a-mf:#3cc9a3;--a-stock:#f2b440;--a-savings:#ff7fa8;}}
+:root[data-theme="dark"]{
+  --bg:#12171d;--panel:#1b222b;--ink:#e8edf3;--mute:#92a0b0;--line:#2b3440;--soft:#222b35;--accent:#8fb3ff;--accent-ink:#0f1620;--bad:#ff7b6b;
+  --inv:#3cc9a3;--trn:#6ea0ff;--liv:#f2b440;--bill:#a98bff;--oth:#9ba6b4;
+  --a-fd:#6ea0ff;--a-rd:#a98bff;--a-mf:#3cc9a3;--a-stock:#f2b440;--a-savings:#ff7fa8;}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{--a-bank:var(--oth);margin:0;background:var(--bg);color:var(--ink);font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.45}
+main{max-width:1000px;margin:0 auto;padding:22px 16px 56px}
+h1{font-size:clamp(26px,5vw,40px);font-weight:800;letter-spacing:-.02em;margin:0 0 16px}
+h2{font-size:17px;font-weight:600;margin:0 0 12px}
+.tabs{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:18px}
+.tabs button{border:0;background:none;color:var(--mute);font:inherit;font-weight:600;padding:9px 18px;border-radius:9px;cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+.head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.head h2{margin:0;font-size:20px}
+.nav{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:18px;cursor:pointer}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+@media(max-width:700px){.tiles{grid-template-columns:repeat(2,1fr)}}
+.salary{display:grid;grid-template-columns:1fr 220px;gap:10px;align-items:center;margin-bottom:14px}
+.salary label{font-weight:600}
+@media(max-width:520px){.salary{grid-template-columns:1fr}}
+.tile small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+.tile strong.down{color:var(--bad)}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.tile span{color:var(--mute);font-size:13px}
+.tile strong{display:block;font-size:clamp(18px,3.4vw,26px);font-weight:800;letter-spacing:-.01em}
+.form{display:grid;grid-template-columns:140px 1fr 140px;gap:10px}
+.form .wide{grid-column:1/-1}
+@media(max-width:620px){.form{grid-template-columns:1fr 1fr}.form .cat{grid-column:1/-1}}
+input,select{width:100%;font:inherit;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.btn{font:inherit;font-weight:600;border:0;border-radius:10px;padding:11px 16px;background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.ghost{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.grp{margin-bottom:18px}
+.grp h3{display:flex;justify-content:space-between;font-size:14px;margin:0 0 8px;color:var(--mute);font-weight:600}
+.grp h3 b{color:var(--ink)}
+.row{display:grid;grid-template-columns:150px 1fr 100px;gap:10px;align-items:center;padding:6px 0;font-size:15px}
+@media(max-width:520px){.row{grid-template-columns:110px 1fr 84px;font-size:14px}}
+.bar{height:10px;border-radius:5px;background:var(--soft);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:5px;background:var(--c)}
+.row .amt{text-align:right;font-weight:600}
+.row.zero{color:var(--mute)}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:grid;grid-template-columns:62px 1fr auto 30px;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+.list li:first-child{border-top:0}
+.list .d{color:var(--mute)}
+.list .t small{display:block;color:var(--mute)}
+.list .x{border:0;background:none;color:var(--mute);font-size:18px;cursor:pointer;border-radius:8px}
+.list .x:hover{color:var(--bad)}
+.empty{color:var(--mute);margin:4px 0}
+.nw{font-size:clamp(34px,8vw,56px);font-weight:800;letter-spacing:-.02em;margin:0}
+.nw-sub{color:var(--mute);margin:0 0 14px}
+.stack{display:flex;height:16px;border-radius:8px;overflow:hidden;background:var(--soft);margin-bottom:12px}
+.stack i{display:block;height:100%;background:var(--c)}
+.assets{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.asset{border:1px solid var(--line);border-radius:12px;padding:14px;border-top:4px solid var(--c)}
+.asset label{display:block;font-weight:600;margin-bottom:6px}
+.asset small{display:block;color:var(--mute);margin-top:6px}
+.snap{display:grid;grid-template-columns:1fr auto auto;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+.snap:first-child{border-top:0}
+.up{color:var(--inv)}.down{color:var(--bad)}
+.foot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;color:var(--mute);font-size:13px}
+.hide{display:none}
+</style>
+</head>
+<body>
+<main>
+  <h1>My Finance Dashboard</h1>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tab-m" aria-selected="true">Monthly money</button>
+    <button role="tab" id="tab-n" aria-selected="false">Net worth</button>
+  </div>
+
+  <section id="monthly">
+    <div class="panel">
+      <div class="head">
+        <button class="nav" id="prev" aria-label="Previous month">‹</button>
+        <h2 id="mTitle"></h2>
+        <button class="nav" id="next" aria-label="Next month">›</button>
+      </div>
+      <div class="salary"><label for="salaryIn">Salary credited this month</label><input type="number" id="salaryIn" min="0" step="0.01" inputmode="decimal" placeholder="Amount (₹)"></div>
+      <div class="tiles" style="margin-bottom:12px">
+        <div class="tile" style="border-top:4px solid var(--accent)"><span>Salary</span><strong id="tSal"></strong><small>credited</small></div>
+        <div class="tile" style="border-top:4px solid var(--inv)"><span>Saved and invested</span><strong id="tInv"></strong><small id="pInv"></small></div>
+        <div class="tile" style="border-top:4px solid var(--liv)"><span>Spent</span><strong id="tSpent"></strong><small id="pSpent"></small></div>
+        <div class="tile" style="border-top:4px solid var(--trn)"><span>Left from salary</span><strong id="tLeft"></strong><small id="pLeft"></small></div>
+      </div>
+      <div class="stack" id="split" style="margin:0"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Add an entry</h2>
+      <form class="form" id="form">
+        <input type="date" id="fDate" required aria-label="Date">
+        <select id="fCat" class="cat" required aria-label="Category"></select>
+        <input type="number" id="fAmt" min="0" step="0.01" inputmode="decimal" placeholder="Amount (₹)" required aria-label="Amount">
+        <input type="text" id="fNote" class="wide" placeholder="Note (optional)" aria-label="Note" maxlength="80">
+        <button class="btn wide" type="submit">Add entry</button>
+      </form>
+    </div>
+
+    <div class="panel"><h2>By category</h2><div id="cats"></div></div>
+    <div class="panel" id="othPanel"><h2>What “Other” was spent on</h2><div id="oth"></div></div>
+    <div class="panel"><h2>Entries this month</h2><ul class="list" id="entries"></ul></div>
+  </section>
+
+  <section id="networth" class="hide">
+    <div class="panel">
+      <p class="nw-sub">Total net worth</p>
+      <p class="nw" id="nwTotal"></p>
+      <div class="stack" id="stack" style="margin-top:14px"></div>
+      <div class="assets" id="assets"></div>
+      <p class="nw-sub" style="margin-top:12px">Type the current balance of each. “Account balance” is the money sitting in your main account, not counting FD, RD, mutual fund, stock or the savings account. Totals update as you type.</p>
+    </div>
+    <div class="panel">
+      <div class="head"><h2 style="font-size:17px">Month-end history</h2><button class="btn ghost" id="snapBtn"></button></div>
+      <div id="snaps"></div>
+    </div>
+  </section>
+
+  <div class="foot">
+    <span>Stored only in this browser.</span>
+    <button class="btn ghost" id="exp">Export backup</button>
+    <button class="btn ghost" id="imp">Import backup</button>
+    <input type="file" id="file" accept="application/json" class="hide">
+  </div>
+</main>
+<script>
+(function(){
+  var CATS=[
+    {id:"sav",n:"Personal savings",g:"inv"},{id:"mf",n:"Mutual fund",g:"inv"},{id:"rd",n:"RD",g:"inv"},{id:"stock",n:"Stock",g:"inv"},
+    {id:"carp",n:"Car petrol",g:"trn"},{id:"bikep",n:"Bike petrol",g:"trn"},{id:"trav",n:"Other travel",g:"trn"},{id:"vehx",n:"Bike/Car expense",g:"trn"},
+    {id:"food",n:"Food",g:"liv"},{id:"groc",n:"Groceries",g:"liv"},{id:"movie",n:"Movie",g:"liv"},{id:"cloth",n:"Cloth",g:"liv"},{id:"hair",n:"Hair care",g:"liv"},{id:"self",n:"Self improvement",g:"liv"},
+    {id:"net",n:"Internet",g:"bill"},{id:"emi",n:"EMI",g:"bill"},{id:"lic",n:"LIC",g:"bill"},
+    {id:"oth",n:"Other",g:"oth"}
+  ];
+  var GROUPS=[{id:"inv",n:"Savings and investments"},{id:"trn",n:"Transport"},{id:"liv",n:"Lifestyle and living"},{id:"bill",n:"Bills and commitments"},{id:"oth",n:"Other"}];
+  var ASSETS=[{id:"fd",n:"FD"},{id:"rd",n:"RD"},{id:"mf",n:"Mutual fund"},{id:"stock",n:"Stock"},{id:"savings",n:"Savings account"},{id:"bank",n:"Account balance"}];
+  var KEY="finance-dashboard-v1";
+  var db={entries:[],assets:{},snaps:{},salary:{}};
+  try{var r=localStorage.getItem(KEY);if(r){var p=JSON.parse(r);if(p&&typeof p==="object")db={entries:p.entries||[],assets:p.assets||{},snaps:p.snaps||{},salary:p.salary||{}};}}catch(e){}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){}}
+
+  function $(id){return document.getElementById(id);}
+  function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;}
+  function pad(n){return n<10?"0"+n:""+n;}
+  function inr(n){return "₹"+(Number(n)||0).toLocaleString("en-IN",{maximumFractionDigits:2});}
+  var MON=["January","February","March","April","May","June","July","August","September","October","November","December"];
+  var now=new Date();
+  var todayStr=now.getFullYear()+"-"+pad(now.getMonth()+1)+"-"+pad(now.getDate());
+  var nowMonth=todayStr.slice(0,7);
+  var month=nowMonth;
+  function monthLabel(m){var p=m.split("-");return MON[+p[1]-1]+" "+p[0];}
+  function shift(m,n){var p=m.split("-");var d=new Date(+p[0],+p[1]-1+n,1);return d.getFullYear()+"-"+pad(d.getMonth()+1);}
+  function catOf(id){return CATS.filter(function(c){return c.id===id;})[0];}
+
+  /* Tabs */
+  function tab(which){
+    var m=which==="m";
+    $("monthly").classList.toggle("hide",!m);$("networth").classList.toggle("hide",m);
+    $("tab-m").setAttribute("aria-selected",m);$("tab-n").setAttribute("aria-selected",!m);
+  }
+  $("tab-m").onclick=function(){tab("m");};$("tab-n").onclick=function(){tab("n");};
+
+  /* Form */
+  var sel=$("fCat");
+  GROUPS.forEach(function(g){
+    var og=document.createElement("optgroup");og.label=g.n;
+    CATS.filter(function(c){return c.g===g.id;}).forEach(function(c){var o=el("option",null,c.n);o.value=c.id;og.appendChild(o);});
+    sel.appendChild(og);
+  });
+  $("fDate").value=todayStr;
+  function syncNote(){
+    var o=sel.value==="oth";
+    $("fNote").required=o;
+    $("fNote").placeholder=o?"What was this for? (required for Other)":"Note (optional)";
+  }
+  sel.onchange=syncNote;syncNote();
+  $("form").onsubmit=function(ev){
+    ev.preventDefault();
+    var amt=parseFloat($("fAmt").value);
+    if(!(amt>0))return;
+    db.entries.push({id:Date.now()+""+Math.floor(Math.random()*1000),date:$("fDate").value,cat:sel.value,amt:amt,note:$("fNote").value.trim()});
+    save();
+    $("fAmt").value="";$("fNote").value="";
+    month=$("fDate").value.slice(0,7);
+    renderMonthly();
+  };
+
+  /* Monthly */
+  var cur={inv:0,spent:0};
+  function summary(){
+    var sal=Number(db.salary[month])||0,inv=cur.inv,spent=cur.spent,left=sal-inv-spent;
+    function pct(v){return sal>0?(Math.round(v/sal*1000)/10)+"% of salary":"Enter salary for %";}
+    $("tSal").textContent=inr(sal);
+    $("tInv").textContent=inr(inv);$("pInv").textContent=pct(inv);
+    $("tSpent").textContent=inr(spent);$("pSpent").textContent=pct(spent);
+    var L=$("tLeft");L.textContent=(left<0?"−":"")+inr(Math.abs(left));L.className=left<0?"down":"";
+    $("pLeft").textContent=sal>0?pct(left):"Enter salary for %";
+    var sp=$("split");sp.innerHTML="";
+    var base=Math.max(sal,inv+spent);
+    if(base>0){[[inv,"var(--inv)","Saved and invested"],[spent,"var(--liv)","Spent"],[Math.max(left,0),"var(--trn)","Left"]].forEach(function(x){
+      if(x[0]>0){var i=el("i");i.style.setProperty("--c",x[1]);i.style.width=(x[0]/base*100)+"%";i.title=x[2];sp.appendChild(i);}
+    });}
+  }
+  $("salaryIn").oninput=function(){
+    var v=this.value===""?0:parseFloat(this.value);
+    if(v>0)db.salary[month]=v;else delete db.salary[month];
+    save();summary();
+  };
+  function renderMonthly(){
+    $("mTitle").textContent=monthLabel(month);
+    $("next").disabled=month>=nowMonth;
+    var es=db.entries.filter(function(e){return e.date.slice(0,7)===month;}).sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:0;});
+    var byCat={};CATS.forEach(function(c){byCat[c.id]=0;});
+    var inv=0,spent=0;
+    es.forEach(function(e){var c=catOf(e.cat);if(!c)return;byCat[e.cat]+=e.amt;if(c.g==="inv")inv+=e.amt;else spent+=e.amt;});
+    cur.inv=inv;cur.spent=spent;$("salaryIn").value=db.salary[month]||"";summary();
+
+    var max=Math.max.apply(null,CATS.map(function(c){return byCat[c.id];}).concat([1]));
+    var box=$("cats");box.innerHTML="";
+    GROUPS.forEach(function(g){
+      var cs=CATS.filter(function(c){return c.g===g.id;});
+      var tot=cs.reduce(function(s,c){return s+byCat[c.id];},0);
+      var wrap=el("div","grp");
+      var h=el("h3");h.appendChild(el("span",null,g.n));h.appendChild(el("b",null,inr(tot)));wrap.appendChild(h);
+      cs.forEach(function(c){
+        var v=byCat[c.id];
+        var r=el("div","row"+(v?"":" zero"));
+        r.appendChild(el("span",null,c.n));
+        var b=el("div","bar");var i=el("i");i.style.setProperty("--c","var(--"+g.id+")");i.style.width=(v/max*100)+"%";b.appendChild(i);r.appendChild(b);
+        r.appendChild(el("span","amt",inr(v)));wrap.appendChild(r);
+      });
+      box.appendChild(wrap);
+    });
+
+    var oth={};
+    es.filter(function(e){return e.cat==="oth";}).forEach(function(e){var k=(e.note||"No note").toLowerCase();if(!oth[k])oth[k]={n:e.note||"No note",v:0};oth[k].v+=e.amt;});
+    var ob=$("oth");ob.innerHTML="";
+    var ok=Object.keys(oth);
+    if(!ok.length)ob.appendChild(el("p","empty","Nothing under Other this month."));
+    ok.sort(function(a,b){return oth[b].v-oth[a].v;}).forEach(function(k){
+      var r=el("div","row");r.style.gridTemplateColumns="1fr 100px";
+      r.appendChild(el("span",null,oth[k].n));r.appendChild(el("span","amt",inr(oth[k].v)));ob.appendChild(r);
+    });
+
+    var ul=$("entries");ul.innerHTML="";
+    if(!es.length)ul.appendChild(el("li","empty","No entries yet. Add your first one above."));
+    es.forEach(function(e){
+      var c=catOf(e.cat)||{n:e.cat};
+      var li=el("li");
+      li.appendChild(el("span","d",e.date.slice(8)+" "+MON[+e.date.slice(5,7)-1].slice(0,3)));
+      var t=el("span","t",c.n);if(e.note)t.appendChild(el("small",null,e.note));li.appendChild(t);
+      li.appendChild(el("strong",null,inr(e.amt)));
+      var x=el("button","x","×");x.setAttribute("aria-label","Delete entry");
+      x.onclick=function(){db.entries=db.entries.filter(function(z){return z.id!==e.id;});save();renderMonthly();};
+      li.appendChild(x);ul.appendChild(li);
+    });
+  }
+  $("prev").onclick=function(){month=shift(month,-1);renderMonthly();};
+  $("next").onclick=function(){if(month<nowMonth){month=shift(month,1);renderMonthly();}};
+
+  /* Net worth */
+  function total(a){return ASSETS.reduce(function(s,x){return s+(Number(a[x.id])||0);},0);}
+  function renderTotals(){
+    var t=total(db.assets);
+    $("nwTotal").textContent=inr(t);
+    var st=$("stack");st.innerHTML="";
+    ASSETS.forEach(function(a){
+      var v=Number(db.assets[a.id])||0;if(!v||!t)return;
+      var i=el("i");i.style.setProperty("--c","var(--a-"+a.id+")");i.style.width=(v/t*100)+"%";i.title=a.n;st.appendChild(i);
+    });
+    ASSETS.forEach(function(a){
+      var s=$("pct-"+a.id);if(!s)return;
+      var v=Number(db.assets[a.id])||0;
+      s.textContent=t?Math.round(v/t*100)+"% of total":"0% of total";
+    });
+  }
+  function buildAssets(){
+    var box=$("assets");box.innerHTML="";
+    ASSETS.forEach(function(a){
+      var d=el("div","asset");d.style.setProperty("--c","var(--a-"+a.id+")");
+      var l=el("label",null,a.n);l.setAttribute("for","a-"+a.id);d.appendChild(l);
+      var i=document.createElement("input");i.type="number";i.id="a-"+a.id;i.min="0";i.step="0.01";i.inputMode="decimal";i.placeholder="0";
+      if(db.assets[a.id]!=null&&db.assets[a.id]!=="")i.value=db.assets[a.id];
+      i.oninput=function(){db.assets[a.id]=i.value===""?0:parseFloat(i.value);save();renderTotals();};
+      d.appendChild(i);
+      var s=el("small",null,"");s.id="pct-"+a.id;d.appendChild(s);
+      box.appendChild(d);
+    });
+  }
+  function renderSnaps(){
+    $("snapBtn").textContent="Save "+monthLabel(nowMonth)+" snapshot";
+    var box=$("snaps");box.innerHTML="";
+    var ks=Object.keys(db.snaps).sort();
+    if(!ks.length){box.appendChild(el("p","empty","Save a snapshot at the end of each month to see how your net worth grows."));return;}
+    ks.slice().reverse().forEach(function(k){
+      var idx=ks.indexOf(k),t=total(db.snaps[k]),prev=idx>0?total(db.snaps[ks[idx-1]]):null;
+      var r=el("div","snap");
+      r.appendChild(el("span",null,monthLabel(k)));
+      r.appendChild(el("strong",null,inr(t)));
+      var ch=el("span",null,"");
+      if(prev!=null){var d=t-prev;ch.textContent=(d>=0?"+":"−")+inr(Math.abs(d));ch.className=d>=0?"up":"down";}
+      r.appendChild(ch);box.appendChild(r);
+    });
+  }
+  $("snapBtn").onclick=function(){
+    var c={};ASSETS.forEach(function(a){c[a.id]=Number(db.assets[a.id])||0;});
+    db.snaps[nowMonth]=c;save();renderSnaps();
+  };
+
+  /* Backup */
+  $("exp").onclick=function(){
+    var blob=new Blob([JSON.stringify(db,null,2)],{type:"application/json"});
+    var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="finance-backup-"+todayStr+".json";
+    document.body.appendChild(a);a.click();a.remove();
+  };
+  $("imp").onclick=function(){$("file").click();};
+  $("file").onchange=function(){
+    var f=this.files[0];if(!f)return;
+    var rd=new FileReader();
+    rd.onload=function(){
+      try{
+        var p=JSON.parse(rd.result);
+        if(!p||!Array.isArray(p.entries))throw 0;
+        if(!confirm("Replace the data in this browser with the backup?"))return;
+        db={entries:p.entries,assets:p.assets||{},snaps:p.snaps||{},salary:p.salary||{}};save();
+        buildAssets();renderTotals();renderSnaps();renderMonthly();
+      }catch(e){alert("That file isn’t a valid backup.");}
+    };
+    rd.readAsText(f);this.value="";
+  };
+
+  buildAssets();renderTotals();renderSnaps();renderMonthly();
+})();
+</script>
+</body>
+</html>
