@@ -41,6 +41,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 @media(max-width:520px){.salary{grid-template-columns:1fr}}
 .tile small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
 .tile strong.down{color:var(--bad)}
+.msg{margin:0;font-size:14px;min-height:20px;color:var(--mute)}
+.msg.err{color:var(--bad)}
+.chk{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--mute)}
+.chk input{width:18px;height:18px;padding:0;flex:none}
 .tile{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
 .tile span{color:var(--mute);font-size:13px}
 .tile strong{display:block;font-size:clamp(18px,3.4vw,26px);font-weight:800;letter-spacing:-.01em}
@@ -102,24 +106,26 @@ input,select{width:100%;font:inherit;color:var(--ink);background:var(--soft);bor
         <div class="tile" style="border-top:4px solid var(--accent)"><span>Salary</span><strong id="tSal"></strong><small>credited</small></div>
         <div class="tile" style="border-top:4px solid var(--inv)"><span>Saved and invested</span><strong id="tInv"></strong><small id="pInv"></small></div>
         <div class="tile" style="border-top:4px solid var(--liv)"><span>Spent</span><strong id="tSpent"></strong><small id="pSpent"></small></div>
-        <div class="tile" style="border-top:4px solid var(--trn)"><span>Left from salary</span><strong id="tLeft"></strong><small id="pLeft"></small></div>
+        <div class="tile" style="border-top:4px solid var(--trn)"><span>Balance</span><strong id="tLeft"></strong><small id="pLeft"></small></div>
       </div>
       <div class="stack" id="split" style="margin:0"></div>
     </div>
 
     <div class="panel">
       <h2>Add an entry</h2>
-      <form class="form" id="form">
+      <form class="form" id="form" novalidate>
         <input type="date" id="fDate" required aria-label="Date">
         <select id="fCat" class="cat" required aria-label="Category"></select>
         <input type="number" id="fAmt" min="0" step="0.01" inputmode="decimal" placeholder="Amount (₹)" required aria-label="Amount">
         <input type="text" id="fNote" class="wide" placeholder="Note (optional)" aria-label="Note" maxlength="80">
+        <label class="wide chk"><input type="checkbox" id="fSub"> Money received back, subtract it (e.g. friends paid their share of car petrol)</label>
         <button class="btn wide" type="submit">Add entry</button>
+        <p class="wide msg" id="fMsg" role="status"></p>
       </form>
     </div>
 
     <div class="panel"><h2>By category</h2><div id="cats"></div></div>
-    <div class="panel" id="othPanel"><h2>What “Other” was spent on</h2><div id="oth"></div></div>
+    <div class="panel" id="othPanel"><h2>Other expenses were spent on</h2><div id="oth"></div></div>
     <div class="panel"><h2>Entries this month</h2><ul class="list" id="entries"></ul></div>
   </section>
 
@@ -129,7 +135,7 @@ input,select{width:100%;font:inherit;color:var(--ink);background:var(--soft);bor
       <p class="nw" id="nwTotal"></p>
       <div class="stack" id="stack" style="margin-top:14px"></div>
       <div class="assets" id="assets"></div>
-      <p class="nw-sub" style="margin-top:12px">Type the current balance of each. “Account balance” is the money sitting in your main account, not counting FD, RD, mutual fund, stock or the savings account. Totals update as you type.</p>
+      <p class="nw-sub" style="margin-top:12px">Type the current balance of each. “Account balance” is the money sitting in your main account, not counting FD, RD, mutual fund, stock or the savings account. It is calculated for you and matches the Balance on the Monthly money tab: this month’s salary minus spent minus saved. Totals update as you type.</p>
     </div>
     <div class="panel">
       <div class="head"><h2 style="font-size:17px">Month-end history</h2><button class="btn ghost" id="snapBtn"></button></div>
@@ -197,16 +203,33 @@ input,select{width:100%;font:inherit;color:var(--ink);background:var(--soft);bor
   sel.onchange=syncNote;syncNote();
   $("form").onsubmit=function(ev){
     ev.preventDefault();
-    var amt=parseFloat($("fAmt").value);
-    if(!(amt>0))return;
-    db.entries.push({id:Date.now()+""+Math.floor(Math.random()*1000),date:$("fDate").value,cat:sel.value,amt:amt,note:$("fNote").value.trim()});
+    var amt=parseFloat($("fAmt").value),msg=$("fMsg");
+    function fail(t){msg.textContent=t;msg.className="wide msg err";}
+    if(!$("fDate").value)return fail("Pick a date.");
+    if(!(amt>0))return fail("Enter an amount greater than 0.");
+    if(sel.value==="oth"&&!$("fNote").value.trim())return fail("Add a note saying what the Other expense was for.");
+    msg.className="wide msg";
+    var sub=$("fSub").checked;
+    db.entries.push({id:Date.now()+""+Math.floor(Math.random()*1000),date:$("fDate").value,cat:sel.value,amt:amt,sub:sub,note:$("fNote").value.trim()});
+    syncBank();
     save();
-    $("fAmt").value="";$("fNote").value="";
+    $("fAmt").value="";$("fNote").value="";$("fSub").checked=false;
     month=$("fDate").value.slice(0,7);
     renderMonthly();
+    msg.textContent=(sub?"Subtracted ":"Added ")+inr(amt)+(sub?" from ":" to ")+catOf(sel.value).n+".";
   };
 
   /* Monthly */
+  function accountBal(){
+    var t=Number(db.salary[nowMonth])||0;
+    db.entries.forEach(function(e){if(e.date.slice(0,7)===nowMonth)t+=e.sub?e.amt:-e.amt;});
+    return Math.round(t*100)/100;
+  }
+  function syncBank(){
+    db.assets.bank=accountBal();
+    var i=$("a-bank");if(i)i.value=db.assets.bank;
+    renderTotals();
+  }
   var cur={inv:0,spent:0};
   function summary(){
     var sal=Number(db.salary[month])||0,inv=cur.inv,spent=cur.spent,left=sal-inv-spent;
@@ -215,7 +238,7 @@ input,select{width:100%;font:inherit;color:var(--ink);background:var(--soft);bor
     $("tInv").textContent=inr(inv);$("pInv").textContent=pct(inv);
     $("tSpent").textContent=inr(spent);$("pSpent").textContent=pct(spent);
     var L=$("tLeft");L.textContent=(left<0?"−":"")+inr(Math.abs(left));L.className=left<0?"down":"";
-    $("pLeft").textContent=sal>0?pct(left):"Enter salary for %";
+    $("pLeft").textContent="Salary − spent − saved";
     var sp=$("split");sp.innerHTML="";
     var base=Math.max(sal,inv+spent);
     if(base>0){[[inv,"var(--inv)","Saved and invested"],[spent,"var(--liv)","Spent"],[Math.max(left,0),"var(--trn)","Left"]].forEach(function(x){
@@ -223,9 +246,10 @@ input,select{width:100%;font:inherit;color:var(--ink);background:var(--soft);bor
     });}
   }
   $("salaryIn").oninput=function(){
-    var v=this.value===""?0:parseFloat(this.value);
+    var old=Number(db.salary[month])||0;
+    var v=this.value===""?0:parseFloat(this.value);if(!(v>0))v=0;
     if(v>0)db.salary[month]=v;else delete db.salary[month];
-    save();summary();
+    save();syncBank();summary();
   };
   function renderMonthly(){
     $("mTitle").textContent=monthLabel(month);
@@ -233,7 +257,7 @@ input,select{width:100%;font:inherit;color:var(--ink);background:var(--soft);bor
     var es=db.entries.filter(function(e){return e.date.slice(0,7)===month;}).sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:0;});
     var byCat={};CATS.forEach(function(c){byCat[c.id]=0;});
     var inv=0,spent=0;
-    es.forEach(function(e){var c=catOf(e.cat);if(!c)return;byCat[e.cat]+=e.amt;if(c.g==="inv")inv+=e.amt;else spent+=e.amt;});
+    es.forEach(function(e){var c=catOf(e.cat);if(!c)return;var sg=e.sub?-e.amt:e.amt;byCat[e.cat]+=sg;if(c.g==="inv")inv+=sg;else spent+=sg;});
     cur.inv=inv;cur.spent=spent;$("salaryIn").value=db.salary[month]||"";summary();
 
     var max=Math.max.apply(null,CATS.map(function(c){return byCat[c.id];}).concat([1]));
@@ -247,14 +271,14 @@ input,select{width:100%;font:inherit;color:var(--ink);background:var(--soft);bor
         var v=byCat[c.id];
         var r=el("div","row"+(v?"":" zero"));
         r.appendChild(el("span",null,c.n));
-        var b=el("div","bar");var i=el("i");i.style.setProperty("--c","var(--"+g.id+")");i.style.width=(v/max*100)+"%";b.appendChild(i);r.appendChild(b);
+        var b=el("div","bar");var i=el("i");i.style.setProperty("--c","var(--"+g.id+")");i.style.width=(Math.max(v,0)/max*100)+"%";b.appendChild(i);r.appendChild(b);
         r.appendChild(el("span","amt",inr(v)));wrap.appendChild(r);
       });
       box.appendChild(wrap);
     });
 
     var oth={};
-    es.filter(function(e){return e.cat==="oth";}).forEach(function(e){var k=(e.note||"No note").toLowerCase();if(!oth[k])oth[k]={n:e.note||"No note",v:0};oth[k].v+=e.amt;});
+    es.filter(function(e){return e.cat==="oth";}).forEach(function(e){var k=(e.note||"No note").toLowerCase();if(!oth[k])oth[k]={n:e.note||"No note",v:0};oth[k].v+=(e.sub?-e.amt:e.amt);});
     var ob=$("oth");ob.innerHTML="";
     var ok=Object.keys(oth);
     if(!ok.length)ob.appendChild(el("p","empty","Nothing under Other this month."));
@@ -269,10 +293,10 @@ input,select{width:100%;font:inherit;color:var(--ink);background:var(--soft);bor
       var c=catOf(e.cat)||{n:e.cat};
       var li=el("li");
       li.appendChild(el("span","d",e.date.slice(8)+" "+MON[+e.date.slice(5,7)-1].slice(0,3)));
-      var t=el("span","t",c.n);if(e.note)t.appendChild(el("small",null,e.note));li.appendChild(t);
-      li.appendChild(el("strong",null,inr(e.amt)));
+      var t=el("span","t",c.n+(e.sub?" · received back":""));if(e.note)t.appendChild(el("small",null,e.note));li.appendChild(t);
+      li.appendChild(el("strong",e.sub?"up":"",(e.sub?"−":"")+inr(e.amt)));
       var x=el("button","x","×");x.setAttribute("aria-label","Delete entry");
-      x.onclick=function(){db.entries=db.entries.filter(function(z){return z.id!==e.id;});save();renderMonthly();};
+      x.onclick=function(){db.entries=db.entries.filter(function(z){return z.id!==e.id;});save();syncBank();renderMonthly();};
       li.appendChild(x);ul.appendChild(li);
     });
   }
@@ -302,8 +326,9 @@ input,select{width:100%;font:inherit;color:var(--ink);background:var(--soft);bor
       var l=el("label",null,a.n);l.setAttribute("for","a-"+a.id);d.appendChild(l);
       var i=document.createElement("input");i.type="number";i.id="a-"+a.id;i.min="0";i.step="0.01";i.inputMode="decimal";i.placeholder="0";
       if(db.assets[a.id]!=null&&db.assets[a.id]!=="")i.value=db.assets[a.id];
-      i.oninput=function(){db.assets[a.id]=i.value===""?0:parseFloat(i.value);save();renderTotals();};
+      i.oninput=function(){db.assets[a.id]=i.value===""?0:parseFloat(i.value);save();renderTotals();summary();};
       d.appendChild(i);
+      if(a.id==="bank")i.readOnly=true;
       var s=el("small",null,"");s.id="pct-"+a.id;d.appendChild(s);
       box.appendChild(d);
     });
@@ -344,13 +369,13 @@ input,select{width:100%;font:inherit;color:var(--ink);background:var(--soft);bor
         if(!p||!Array.isArray(p.entries))throw 0;
         if(!confirm("Replace the data in this browser with the backup?"))return;
         db={entries:p.entries,assets:p.assets||{},snaps:p.snaps||{},salary:p.salary||{}};save();
-        buildAssets();renderTotals();renderSnaps();renderMonthly();
+        buildAssets();syncBank();renderSnaps();renderMonthly();
       }catch(e){alert("That file isn’t a valid backup.");}
     };
     rd.readAsText(f);this.value="";
   };
 
-  buildAssets();renderTotals();renderSnaps();renderMonthly();
+  buildAssets();syncBank();renderSnaps();renderMonthly();
 })();
 </script>
 </body>
